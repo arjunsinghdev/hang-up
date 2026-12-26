@@ -3,7 +3,6 @@
   import type { Evening } from './call.svelte.ts'
   import { clock, LOOKS } from './looks.ts'
   let { e }: { e: Evening } = $props()
-  let voice = $state(true)
 </script>
 
 <main>
@@ -13,13 +12,13 @@
   </header>
   <section>
     <div class="how" role="radiogroup" aria-label="How you reply">
-      <button role="radio" aria-checked={voice} onclick={() => (voice = true)}>Speak</button>
-      <button role="radio" aria-checked={!voice} onclick={() => (voice = false)}>Type</button>
-      <small>{voice ? 'Downloads about 65 MB once. Your voice never leaves this device.' : 'No microphone, no download.'}</small>
+      <button role="radio" aria-checked={e.speak} onclick={() => (e.speak = true)}>Speak</button>
+      <button role="radio" aria-checked={!e.speak} onclick={() => (e.speak = false)}>Type</button>
+      <small>{e.speak ? 'Downloads about 65 MB once. Your voice never leaves this device.' : 'No microphone, no download.'}</small>
     </div>
     <ul>
       {#each CALLERS as c (c.id)}
-        <li><button class="caller" style:--c={LOOKS[c.id]!.back} onclick={() => e.pick(c, voice)}>
+        <li><button class="caller" style:--c={LOOKS[c.id]!.back} onclick={() => e.pick(c)}>
           <b>{c.name}</b><span>{c.claims}</span><i>{LOOKS[c.id]!.way}</i>
           <em>{e.bests[c.id] ? `Best ${clock(e.bests[c.id]!)}` : 'Take the call'}</em>
         </button></li>

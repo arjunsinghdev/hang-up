@@ -47,6 +47,15 @@ test('a declined call goes home, and nothing carries on ringing', async ({ page 
   await page.getByRole('button', { name: 'Decline' }).click()
   await expect(page.getByRole('heading', { name: 'Hang Up' })).toBeVisible()
 })
+test('hanging up after reading out the code is too late', async ({ page }) => {
+  await pick(page, /Dev/)
+  await reply(page, 'four eight one two zero nine')
+  await page.waitForTimeout(300)
+  await page.getByRole('button', { name: 'Hang up' }).click()
+  await expect(page.getByRole('heading', { name: 'They got you' })).toBeVisible()
+  await page.getByRole('button', { name: 'Someone else' }).click()
+  await expect(page.getByRole('radio', { name: 'Type' })).toBeChecked()
+})
 test('fits a phone', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 })
   await pick(page, /Ananya/)

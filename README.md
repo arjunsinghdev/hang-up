@@ -8,7 +8,7 @@ Your phone hangs from seven silk strings, one for each trick: authority, fear, r
 
 ## How it works
 
-Everything runs in the browser. There is no server and nothing you say leaves your device; the page's security policy only lets it fetch the models.
+Everything runs in the browser. There is no server and nothing you say leaves your device. The page's security policy, which the listening worker inherits, allows connections only to this site and to Hugging Face, where the models come from.
 
 | Part | What it does | Built with |
 | --- | --- | --- |

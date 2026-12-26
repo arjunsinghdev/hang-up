@@ -94,7 +94,10 @@ export class Stage {
       const { clientWidth: w, clientHeight: h } = this.canvas
       if (!w || !h) return
       this.#r.setPixelRatio(Math.min(devicePixelRatio, 1.75)); this.#r.setSize(w, h, false)
-      this.#cam.aspect = w / h; this.#cam.position.z = w / h < 0.9 ? 15.5 : 11; this.#cam.updateProjectionMatrix()
+      this.#cam.aspect = w / h; this.#cam.position.z = w / h < 0.9 ? 16.5 : 11; this.#cam.updateProjectionMatrix()
+      // On a narrow screen the strings hang closer together, so that all seven stay in view.
+      const wide = Math.min(6.4, 2 * Math.tan((16 * Math.PI) / 180) * this.#cam.position.z * this.#cam.aspect * 0.84)
+      this.#ropes.forEach((r, i) => { r.top.x = (i / (TACTICS.length - 1) - 0.5) * wide })
     }
     new ResizeObserver(fit).observe(this.canvas); fit()
     this.#r.setAnimationLoop((now: number) => this.#frame(now))
@@ -142,9 +145,12 @@ export class Stage {
       const bottom = v.toArray()
       for (let n = 0; n < 2; n++) stepRope(r.rope, r.top.toArray(), bottom, dt / 2 || 0.008, (k) => hum * Math.sin((k / NODES) * Math.PI), FLOOR - 0.3)
       this.#skin(r.mesh, r.rope.p, 0.026 + r.pull * 0.03)
-      const n = 7 * 3
-      v.set(r.rope.p[n]!, r.rope.p[n + 1]!, r.rope.p[n + 2]!).project(this.#cam)
-      this.labels[TACTICS[i]!] = { x: ((v.x + 1) / 2) * w, y: ((1 - v.y) / 2) * h }
+      // The first point down the string that is comfortably on screen.
+      for (let n = 0; n < NODES; n++) {
+        v.fromArray(r.rope.p, n * 3).project(this.#cam)
+        const y = ((1 - v.y) / 2) * h
+        if (y > h * (w < h ? 0.23 : 0.13) || n === NODES - 1) { this.labels[TACTICS[i]!] = { x: ((v.x + 1) / 2) * w, y }; break }
+      }
     })
     this.onframe()
     this.#r.render(this.#scene, this.#cam)

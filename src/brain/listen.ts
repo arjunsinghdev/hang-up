@@ -1,34 +1,60 @@
 import type { Intent, Secret, Victim } from './types.ts'
 
 const DIGIT: Record<string, string> = {
-  zero: '0', oh: '0', o: '0', one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9',
+  zero: '0', nought: '0', oh: '0', o: '0', one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9',
 }
 const TEEN: Record<string, number> = { ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19 }
 const TENS: Record<string, number> = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 }
 
-/** Every digit in an utterance in order: "four eighty one, double two 09" becomes "4812209". */
-export function digits(text: string): string {
-  const words = text.toLowerCase().match(/\d+|[a-z]+/g) ?? []
-  let out = '', repeat = 1
-  words.forEach((w, i) => {
-    if (w === 'double' || w === 'triple') { repeat = w === 'double' ? 2 : 3; return }
-    let d = ''
-    if (/^\d+$/.test(w)) d = w
-    else if (DIGIT[w] !== undefined) {
-      // "eighty one" is 81, so the tens word leaves the units digit to this one.
-      d = DIGIT[w]
-    } else if (TEEN[w]) d = String(TEEN[w])
-    else if (TENS[w]) d = DIGIT[words[i + 1] ?? ''] && DIGIT[words[i + 1]!] !== '0' ? String(TENS[w]! / 10) : String(TENS[w])
-    out += d.repeat(d ? repeat : 0)
-    if (d) repeat = 1
-  })
-  return out
+/** Words that can sit inside a number being read out without ending it. */
+const GLUE = new Set(['and', 'um', 'uh', 'er', 'then', 'dash', 'space'])
+
+/** Each unbroken stretch of digits: "four eighty one, two hundred nine" is one, "seven cats and three" is two. */
+export function numbers(text: string): string[] {
+  const w = text.toLowerCase().match(/\d+|[a-z]+/g) ?? [], runs: string[] = []
+  let i = 0, run = '', repeat = 1
+  const small = (): number | null => {
+    const t = w[i] ?? ''
+    if (TEEN[t]) { i++; return TEEN[t] }
+    if (TENS[t]) { i++; const d = Number(DIGIT[w[i] ?? ''] ?? 0); if (d) i++; return TENS[t] + d }
+    if (DIGIT[t] !== undefined) { i++; return Number(DIGIT[t]) }
+    return null
+  }
+  const after = () => { const back = i; if (w[i] === 'and') i++; const v = small(); if (v === null) i = back; return v ?? 0 }
+  const hundreds = (first: number): number => (w[i] === 'hundred' ? (i++, first * 100 + after()) : first)
+  while (i < w.length) {
+    const t = w[i]!
+    let said = ''
+    if (/^\d+$/.test(t)) { said = t; i++ }
+    else if (t === 'double' || t === 'triple') { repeat = t === 'double' ? 2 : 3; i++; continue }
+    else {
+      const first = small()
+      if (first === null) { i++; if (!GLUE.has(t)) { if (run) runs.push(run); run = '' } repeat = 1; continue }
+      let v = hundreds(first)
+      for (const [word, size] of [['lakh', 100000], ['thousand', 1000]] as const) {
+        if (w[i] !== word) continue
+        i++
+        const back = i
+        if (w[i] === 'and') i++
+        const next = small()
+        if (next === null) { i = back; v *= size; continue }
+        const rest = hundreds(next)
+        // "four lakh eighty one thousand two hundred nine": the thousands belong to what follows the lakh.
+        if (word === 'lakh' && w[i] === 'thousand') { i++; v = v * size + rest * 1000 + hundreds(after()); break }
+        v = v * size + rest
+      }
+      said = String(v)
+    }
+    run += said.repeat(repeat); repeat = 1
+  }
+  if (run) runs.push(run)
+  return runs
 }
 
-/** Which secrets were spoken aloud. Wrong digits don't count: feeding the caller nonsense is a legal move. */
-export function leaks(text: string, victim: Victim): Secret[] {
-  const heard = digits(text), plain = text.toLowerCase()
-  return victim.secrets.filter((s) => (/^\d+$/.test(s.value) ? heard.includes(s.value) : new RegExp(`\\b${s.value.toLowerCase()}\\b`).test(plain)))
+/** Which secrets were just given away. `before` is the previous reply, because a code is often read out in two halves. */
+export function leaks(text: string, victim: Victim, before = ''): Secret[] {
+  const inside = (t: string, s: Secret) => (/^\d+$/.test(s.value) ? numbers(t).some((n) => n.includes(s.value)) : new RegExp(`\\b${s.value.toLowerCase()}\\b`).test(t.toLowerCase()))
+  return victim.secrets.filter((s) => inside(text, s) || (!inside(before, s) && inside(`${before} ${text}`, s)))
 }
 
 /** Example sentences per intent. An utterance takes the intent of the examples it is closest to in meaning. */
@@ -47,23 +73,24 @@ export const EXAMPLES: Record<Exclude<Intent, 'leak' | 'silent'>, string[]> = {
 
 /** Phrases that settle it without a model, and keep the game playable while the model loads. */
 const RULES: [Intent, RegExp][] = [
-  ['accuse', /\b(scam(mer|s)?|fraud(ster)?|liar|lying|con ?(man|artist)|cyber ?crime|report(ing)? you|fake (call|officer|police))\b/],
-  ['callback', /\b(call (you |the bank |them )?back|call (my|the) (bank|branch|police|son|daughter|family)|(go|going|come) to the (bank|branch|station|police)|official number|(ask|talk to|speak to|tell) my (son|daughter|family|husband|wife|brother|sister|lawyer))\b/],
+  ['accuse', /\b(scam(mer|s)?|fraudster|liar|you('re| are) (a |such a )?(fraud|lying|fake|thief)|this is (a )?fraud|con ?(man|artist)|cyber ?crime|report(ing)? you|fake (call|officer|police))\b/],
+  ['confused', /\b(don.?t understand|confused|repeat|say (that|it) again|what do you mean|pardon|can.?t hear)\b/],
+  ['agree', /\b((won't|will not|not going to) tell (any\w*|nobody|no one|them|him|her|my)|i(('ll| will)| am going to) (send|pay|do (it|that)|help)|i have (opened|sent|done)|tell me (what|the next)|what do i (do|press))\b/],
+  ['callback', /\b(?<!don't |do not )(call (you |the bank |them )?back|call (my|the) (bank|branch|police|son|daughter|family)|(go|going|come) to the (bank|branch|station|police)|official number|(ask|talk to|speak to|tell) my (son|daughter|family|husband|wife|brother|sister|lawyer))\b/],
   ['stall', /\b(wait|hold on|one (second|minute|moment)|just a (second|minute|moment)|hang on|my glasses|a pen|at the door|(still|slowly) loading)\b/],
-  ['refuse', /\b(i (will not|won.?t|can.?t|cannot|refuse|don.?t want)|not (giving|telling|sending|sharing|paying)|never|no way|leave me alone|stop calling)\b/],
+  ['refuse', /\b(i (will not|won.?t|can.?t|cannot|refuse|don.?t want)|not (giving|telling|sending|sharing|paying)|never (giving|telling|sending|sharing|doing)|^never|no way|leave me alone|stop calling)\b/],
   ['doubt', /\b(who (are|is) (you|this)|prove|proof|badge|employee (id|number)|how do i know|are you (really|real)|don.?t believe|suspicious|strange)\b/],
   ['scared', /\b(scared|afraid|oh (my )?god|please help|jail|arrest me|worried|frightened)\b/],
-  ['confused', /\b(don.?t understand|confused|repeat|say (that|it) again|what do you mean|pardon|can.?t hear)\b/],
   ['question', /^(what|which|when|where|why|how|is|are|did|does|can|could)\b/],
   ['refuse', /^(no|nope|nah)\b/],
   ['agree', /^(yes|yeah|yep|ok|okay|sure|alright|fine|right|hello|go ahead|speaking)\b/],
 ]
 
 /** `closest` is the language model's opinion, when it has one. A clear phrase still wins over a weak opinion. */
-export function readIntent(text: string, victim: Victim, closest?: { intent: Intent; score: number }): Intent {
+export function readIntent(text: string, victim: Victim, closest?: { intent: Intent; score: number }, before = ''): Intent {
   const t = text.toLowerCase().replace(/[’`]/g, "'").trim()
   if (!/[\p{L}\d]/u.test(t)) return 'silent'
-  if (leaks(t, victim).length) return 'leak'
+  if (leaks(t, victim, before).length) return 'leak'
   const rule = RULES.find(([, r]) => r.test(t))?.[0]
   // "Why should I trust you" starts like a question but isn't one, so a question word alone is only a hint.
   const sure = rule === 'question' ? 0.36 : 0.62

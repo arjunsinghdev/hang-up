@@ -4,6 +4,8 @@
   import { clock } from './looks.ts'
   let { e }: { e: Evening } = $props()
   let draft = $state('')
+  let answer: HTMLButtonElement | undefined = $state()
+  $effect(() => { if (e.ringing) answer?.focus() })
   let box: HTMLInputElement | undefined = $state()
 
   // Ideas for someone lost for words. Each is a real way to slow a caller down.
@@ -24,7 +26,7 @@
     {/if}
     <div class="keys">
       <button class="no" onclick={() => e.hangUp()}>Decline</button>
-      <button class="yes" disabled={!e.ringing} onclick={() => e.answer()}>Answer</button>
+      <button class="yes" bind:this={answer} disabled={!e.ringing} onclick={() => e.answer()}>Answer</button>
     </div>
     {#if e.problem}<p class="problem" role="alert">{e.problem}</p>{/if}
   </main>
@@ -81,5 +83,5 @@
   .keys { display: flex; gap: 16px; margin-bottom: 3vh } .yes { background: #0b6b53 } .yes:disabled { opacity: 0.4 }
   .load { width: 280px; font-weight: 600 } .bar { height: 8px; border-radius: 9px; background: var(--line); margin-top: 10px; overflow: hidden } .bar i { display: block; height: 100%; background: var(--ink) }
   .problem { font-weight: 600 }
-  @media (max-width: 860px) { aside { position: static; translate: none; width: auto; margin: 10px 0 auto } aside p:first-child, .never { display: none } dl { display: flex; flex-wrap: wrap; gap: 0 14px } dl div { border: 0; padding: 0; gap: 5px } dt, dd { background: var(--back) } .ideas button:nth-child(3) { display: none } .time b { font-size: 34px } footer { gap: 12px } }
+  @media (max-width: 860px) { aside { position: static; translate: none; width: auto; margin: 10px 0 auto } aside p:first-child { display: none } .never { margin: 0; justify-self: start; background: var(--back); width: fit-content } dl { display: flex; flex-wrap: wrap; gap: 0 14px } dl div { border: 0; padding: 0; gap: 5px } dt, dd { background: var(--back) } .ideas button:nth-child(3) { display: none } .time b { font-size: 34px } footer { gap: 12px } }
 </style>

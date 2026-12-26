@@ -42,6 +42,8 @@ export class PhoneLine {
       if (!clip) { const t = setTimeout(() => end(true), 500 + text.length * 48); this.#now = { stop: () => { clearTimeout(t); end(false) } }; return }
       const src = new AudioBufferSourceNode(this.#ctx, { buffer: clip })
       src.connect(this.#in); src.onended = () => end(true); src.start()
+      // If the sound device dies the clip never ends, and the call must not wait for it.
+      setTimeout(() => end(true), clip.duration * 1000 + 1500)
       this.#now = { stop: () => { end(false); src.stop() } }
     })
   }

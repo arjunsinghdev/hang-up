@@ -38,6 +38,7 @@ export class Mind {
   #last: Tactic | null = null
   #used = new Map<string, number>()
   #sinceAsk = 0
+  #asks = 0
 
   readonly caller: Caller
   readonly random: () => number
@@ -74,10 +75,12 @@ export class Mind {
     const lines = [this.#pick(`react-${intent}`, this.caller.react[intent])]
     // A yes earns the next, bigger request. Otherwise work on the person first and ask again later.
     const warm = intent === 'agree' || intent === 'scared' || intent === 'leak'
-    if (warm && this.grip >= [0, 34, 48, 62][Math.min(3, this.stepIndex + 1)]!) this.stepIndex = Math.min(3, this.stepIndex + 1)
-    const ask = warm || ++this.#sinceAsk >= 2
+    // Someone who only ever resists still gets asked for more: a caller who hears no three times tries a bigger lie.
+    if ((warm && this.grip >= [0, 34, 48, 62][Math.min(3, this.stepIndex + 1)]!) || this.#asks >= 3) { this.stepIndex = Math.min(3, this.stepIndex + 1); this.#asks = 0 }
+    // Even the most willing player gets worked on, or they would never see how it was done.
+    const ask = warm ? this.#last !== null && this.random() > 0.3 : ++this.#sinceAsk >= 2
     if (ask) {
-      this.#sinceAsk = 0
+      this.#sinceAsk = 0; this.#asks++
       const step = STEPS[this.stepIndex]!
       lines.push(this.#pick(`ask-${step}`, this.caller.ask[step]))
       return this.#turn(lines, null)

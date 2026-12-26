@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { digits, leaks, readIntent } from '../src/brain/listen.ts'
+import { numbers, leaks, readIntent } from '../src/brain/listen.ts'
 import { Mind, everyLine } from '../src/brain/mind.ts'
 import { MEERA } from '../src/brain/victim.ts'
 import { OFFICER } from '../src/callers/officer.ts'
@@ -10,7 +10,7 @@ import { INTENTS, STEPS, TACTICS } from '../src/brain/types.ts'
 const seeded = (s) => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32 }
 
 test('hears digits the way people say them', () => {
-  for (const [said, want] of [['four eight one two zero nine', '481209'], ['four eighty one, two oh nine', '481209'], ['48 12 09', '481209'], ['double six one eight', '6618'], ['seventy three fifty', '7350'], ['twenty', '20'], ['no numbers', '']]) assert.equal(digits(said), want, said)
+  for (const [said, want] of [['four eight one two zero nine', '481209'], ['four eighty one, two oh nine', '481209'], ['48 12 09', '481209'], ['double six one eight', '6618'], ['seventy three fifty', '7350'], ['twenty', '20'], ['four eight one two hundred nine', '481209'], ['four hundred eighty one thousand two hundred and nine', '481209'], ['four lakh eighty one thousand two hundred and nine', '481209'], ['four eight one two nought nine', '481209'], ['seven cats and three fifty rupee notes', '7 350'], ['no numbers', '']]) assert.equal(numbers(said).join(' '), want, said)
 })
 test('only real secrets count as leaks', () => {
   assert.deepEqual(leaks('it is 481 209', MEERA).map((s) => s.id), ['otp'])
@@ -62,4 +62,22 @@ test('finds where a spoken reply ends, and ignores a click', async () => {
   assert.equal(thinking.out.length, 1, 'a short pause does not end the reply'); assert.equal(thinking.early[1], 'more')
   assert.deepEqual(run(noise(1, 0.002), noise(0.06, 0.3), noise(2, 0.002)).out, [])
   assert.equal(run(noise(1, 0.012), noise(1.2, 0.15), noise(1.5, 0.012)).out.length, 1, 'works in a noisy room')
+})
+test('a code read out in two halves is still a leak, once', () => {
+  assert.deepEqual(leaks('two zero nine', MEERA, 'it says four eight one').map((s) => s.id), ['otp'])
+  assert.deepEqual(leaks('okay', MEERA, 'four eight one two zero nine'), [])
+  assert.deepEqual(leaks('I have seven cats and three fifty rupee notes', MEERA), [])
+})
+test('everyday phrases are not taken for their opposite', () => {
+  for (const [said, want] of [['Is he lying in a hospital bed?', 'question'], ['Did you stop the fraud on my account?', 'question'], ['I promise I won’t tell anyone', 'agree'], ['I can’t hear you', 'confused'], ['Please don’t call the police', 'chat'], ['I will send the money now', 'agree'], ['I have opened the app', 'agree'], ['Tell me what to do', 'agree'], ['You are lying', 'accuse'], ['you are a fraud', 'accuse']]) assert.equal(readIntent(said, MEERA), want, said)
+  assert.notEqual(readIntent('I never made that payment', MEERA), 'refuse')
+})
+test('someone who does as they are told still sees how it was done, and someone who resists is asked for more', () => {
+  for (let s = 1; s <= 200; s++) {
+    const m = new Mind(OFFICER, seeded(s)); m.open()
+    assert.ok(m.hear('yes', 'agree').tactic, 'the first reply is always worked on')
+    const q = new Mind(OFFICER, seeded(s)); q.open(); let t
+    for (let i = 0; i < 24; i++) t = q.hear('why', 'question')
+    assert.equal(t.step, 'prize')
+  }
 })

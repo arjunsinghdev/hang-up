@@ -14,7 +14,7 @@ export type FromWorker =
   | { type: 'heard'; id: number; text: string | null; closest?: { intent: Intent; score: number }; ms: number }
 
 env.allowLocalModels = false
-env.backends.onnx.wasm!.wasmPaths = { wasm: new URL(wasmUrl, self.location.href).href, mjs: new URL(mjsUrl, self.location.href).href }
+env.backends.onnx.wasm!.wasmPaths = { wasm: new URL(wasmUrl, import.meta.url).href, mjs: new URL(mjsUrl, import.meta.url).href }
 
 const send = (m: FromWorker) => self.postMessage(m)
 type Pipe = (input: unknown, options?: unknown) => Promise<any>

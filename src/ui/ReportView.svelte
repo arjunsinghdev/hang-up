@@ -7,8 +7,11 @@
   const line = $derived(
     r.outcome === 'won' ? `It took ${r.caller.name} ${clock(r.seconds)} to get the code. Better here than for real.`
     : r.outcome === 'quit' ? `${r.caller.name} lost patience before you did. That’s ${clock(r.seconds)} not spent on somebody else.`
+    : r.taken.length ? `You kept the code, but they learned something about you in ${clock(r.seconds)}. They would use it on the next call.`
     : r.seconds < 20 ? 'Fast, and exactly right. In real life this is the winning move.' : `You wasted ${clock(r.seconds)} of ${r.caller.name}’s time and got out safely.`)
-  const used = $derived([...new Set(r.moments.map((m) => m.before).filter((t) => t !== null))])
+  const used = $derived(r.played)
+  let heading: HTMLElement
+  $effect(() => heading.focus())
   let copied = $state(false)
   async function copy() {
     const text = `${title}: ${r.caller.name} (${r.caller.claims}) lasted ${clock(r.seconds)} against me.${r.soft ? ` Their best string was ${TRICKS[r.soft].name.toLowerCase()}.` : ''} ${location.href.split('#')[0]}`
@@ -17,7 +20,7 @@
 </script>
 
 <main>
-  <h2>{title}</h2>
+  <h2 bind:this={heading} tabindex="-1">{title}</h2>
   <p class="lead">{line}{r.best ? ' A new best.' : ''}</p>
   {#if r.taken.length}<p class="lost">They left with: {r.taken.join(', ').toLowerCase()}.</p>{/if}
 
@@ -47,7 +50,7 @@
   {/if}
 
   <div class="keys">
-    <button class="again" onclick={() => e.pick(r.caller, e.voice)}>Call me again</button>
+    <button class="again" onclick={() => e.pick(r.caller)}>Call me again</button>
     <button onclick={() => e.home()}>Someone else</button>
     <button onclick={copy}>{copied ? 'Copied' : 'Copy result'}</button>
   </div>
@@ -56,6 +59,7 @@
 <style>
   main { position: absolute; inset: 0 0 0 46%; background: var(--paper); padding: clamp(24px, 4vw, 60px); overflow-y: auto; border-radius: 36px 0 0 36px }
   h2 { font-size: clamp(46px, 6.2vw, 96px); line-height: 0.9; letter-spacing: -0.018em; font-weight: 800; font-stretch: 78%; color: var(--red) }
+  h2:focus { outline: none }
   .lead { font-size: 21px; margin-top: 18px; max-width: 30em; line-height: 1.35 } .lost { margin-top: 10px; font-weight: 700; color: #a3140d }
   h3 { font-size: 21px; font-weight: 720; letter-spacing: -0.015em; margin-top: 36px }
   .soft { background: var(--silk); color: #fff; border-radius: 22px; padding: 20px 24px 22px; margin-top: 28px } .soft h3 { margin: 0 0 6px; font-size: 25px }

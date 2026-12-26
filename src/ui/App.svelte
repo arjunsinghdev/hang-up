@@ -34,9 +34,10 @@
   <div class={['stage', { none: noPicture }]}>
     <canvas bind:this={canvas} aria-hidden="true"></canvas>
     {#each TACTICS as t (t)}
-      <span class={['tag', { on: e.tactic === t && e.phase === 'call' }]} bind:this={tags[t]} style:--silk={TRICKS[t].silk}><b>{TRICKS[t].name}</b></span>
+      <span aria-hidden="true" class={['tag', { on: e.tactic === t && e.phase === 'call' }]} bind:this={tags[t]} style:--silk={TRICKS[t].silk}><b>{TRICKS[t].name}</b></span>
     {/each}
   </div>
+  <p class="unseen" aria-live="polite">{e.phase === 'call' && e.tactic ? `Trick: ${TRICKS[e.tactic].name}. ${TRICKS[e.tactic].how}.` : ''}</p>
   {#if e.phase === 'home'}<Home {e} />
   {:else if e.phase === 'report' && e.report}<ReportView {e} report={e.report} />
   {:else}<CallView {e} />{/if}
@@ -46,6 +47,7 @@
   .room { position: relative; height: 100dvh; background: var(--back); transition: background 0.8s; overflow: hidden }
   .stage { position: absolute; inset: 0 }
   .stage.none { visibility: hidden }
+  .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
   canvas { width: 100%; height: 100%; display: block }
   .split .stage { right: 54% }
   .tag { position: absolute; left: 0; top: 0; pointer-events: none }
