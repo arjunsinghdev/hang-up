@@ -1,0 +1,1 @@
+{ "name": "hang-up-voice", "private": true, "type": "module", "description": "Records the callers' lines. Only needed when a line changes; players never download any of this.", "dependencies": { "kokoro-js": "1.2.1", "wasm-media-encoders": "^0.7.0" } }
