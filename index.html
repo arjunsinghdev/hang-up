@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- The page may fetch its listening models from Hugging Face and nothing else. There is nowhere for your voice to go. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' blob: data: https://huggingface.co https://*.huggingface.co https://*.hf.co; object-src 'none'; form-action 'none'; base-uri 'none'" />
+    <meta name="theme-color" content="#efe4d2" />
+    <meta name="description" content="Three con artists have your number. Talk to them out loud, waste their time, and give them nothing." />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <title>Hang Up</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
