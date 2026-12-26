@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.webm binary
+*.mp3 binary
+*.png binary
