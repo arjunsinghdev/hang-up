@@ -2,7 +2,9 @@
 
 Three con artists have your number. You talk to them out loud, waste as much of their time as you can, and give them nothing. When the call ends, you see which of seven tricks they used and which one worked best on you.
 
-**Play:** https://arjunsinghdev.github.io/hang-up/
+**[Play it: arjunsinghdev.github.io/hang-up](https://arjunsinghdev.github.io/hang-up/)**
+
+[![The start screen: a red phone hanging from seven coloured strings, above three callers to choose from](preview.png)](https://arjunsinghdev.github.io/hang-up/)
 
 Your phone hangs from seven silk strings, one for each trick: authority, fear, rush, secrecy, kindness, proof and guilt. A caller pulling a trick pulls its string. The more they have you, the higher the phone hangs. Hang up and every string is cut.
 
@@ -39,3 +41,7 @@ To change what a caller says, edit their file in `src/callers/`, then run `npm i
 - Everyone in the game is invented: the callers, the bank, the police unit, and Meera, the person you play. Never use your own details.
 - It understands English only.
 - If a real scammer calls you in India, ring 1930 or go to cybercrime.gov.in.
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). The models and libraries it uses keep their own licences.
